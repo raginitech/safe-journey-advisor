@@ -278,95 +278,48 @@ def read_journey_form():
 
 
 
+
 def read_location():
-    """Read browser location, show accuracy and allow manual correction."""
+    """Automatically detect the user's current browser location."""
 
     section(
         "Share your location",
-        "Optional. Allow location access, verify the map pin, or enter coordinates manually."
+        "Allow location access so your current location can be included in your emergency alert."
     )
 
     location = streamlit_geolocation() or {}
 
-    detected_lat = location.get("latitude")
-    detected_lon = location.get("longitude")
+    lat = location.get("latitude")
+    lon = location.get("longitude")
     accuracy = location.get("accuracy")
 
-    detected_ok = is_valid_coordinates(detected_lat, detected_lon)
+    if is_valid_coordinates(lat, lon):
+        lat = float(lat)
+        lon = float(lon)
 
-    if detected_ok:
-        detected_lat = float(detected_lat)
-        detected_lon = float(detected_lon)
-
-        st.success("Location detected by your browser.")
+        st.success("Your location has been detected.")
 
         if accuracy is not None:
             try:
                 accuracy = float(accuracy)
-                st.write(f"Browser-reported accuracy: approximately ±{accuracy:.0f} metres")
+                st.caption(
+                    f"Location accuracy reported by your device: approximately ±{accuracy:.0f} metres"
+                )
 
                 if accuracy > 100:
                     st.warning(
-                        "Location accuracy is low. Please verify the map pin before using it."
+                        "Your location may not be precise. Enable precise location "
+                        "on your device and try again."
                     )
             except (ValueError, TypeError):
                 st.info("Location accuracy information is unavailable.")
-        else:
-            st.info("Your browser did not provide an accuracy estimate.")
 
-        st.link_button(
-            "Verify detected location in Google Maps",
-            maps_link(detected_lat, detected_lon)
-        )
-    else:
-        st.warning(
-            "No valid location detected. Allow location permission or enter coordinates manually."
-        )
+        return lat, lon
 
-    manual_location = st.checkbox(
-        "My detected location is wrong — enter coordinates manually",
-        key="manual_location"
+    st.warning(
+        "Location not detected. Please allow location permission in your browser "
+        "and try again."
     )
-
-    if manual_location:
-        st.caption("Enter the latitude and longitude of your correct location.")
-
-        manual_lat = st.text_input(
-            "Latitude",
-            placeholder="Example: 18.7",
-            key="manual_lat"
-        )
-
-        manual_lon = st.text_input(
-            "Longitude",
-            placeholder="Example: 73.6",
-            key="manual_lon"
-        )
-
-        if manual_lat.strip() and manual_lon.strip():
-            try:
-                lat = float(manual_lat)
-                lon = float(manual_lon)
-
-                if is_valid_coordinates(lat, lon):
-                    st.success("Manual location is valid.")
-
-                    st.link_button(
-                        "Verify corrected location in Google Maps",
-                        maps_link(lat, lon)
-                    )
-
-                    return lat, lon
-
-                st.error("Please enter valid latitude and longitude.")
-            except ValueError:
-                st.error("Coordinates must contain numbers.")
-
-        return None
-
-    if detected_ok:
-        st.info("Use the detected location only if the Google Maps pin is correct.")
-        return detected_lat, detected_lon
 
     return None
 
